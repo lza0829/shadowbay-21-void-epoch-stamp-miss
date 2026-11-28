@@ -90,10 +90,17 @@ def test_http_作废口径_扫描与重连交错_失败闭_瞬时同源(live_bas
             assert not (v["状态"] == "作废" and v["补投条状态"] == "已补"), "出现双发"
             if v["状态"] == "作废":
                 assert v["补投条状态"] == "取消"
+                # 作废令必须可核到自己的作废纪元戳（同票写戳）
+                assert v["有作废纪元戳"] is True and v["作废纪元"] > 0, v
+                assert v["扫描窗边界"], v
                 again = h.post("/设备册/重连补投", json={"设备键": dev}).json()
                 assert no not in again["令号"]
+                if no in (again.get("纪元拦截令号") or []):
+                    assert again["补投数"] == 0
             else:
                 assert v["补投条状态"] == "已补"
+                # 送达令不得带作废纪元戳（否则即并发下串票）
+                assert v["有作废纪元戳"] is False, v
 
         
         o = h.get("/总览").json()

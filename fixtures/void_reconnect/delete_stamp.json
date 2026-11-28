@@ -1,0 +1,19 @@
+{
+  "nn": "21",
+  "slug": "void-epoch-stamp-miss",
+  "scene": "delete-stamp-then-reconnect",
+  "arm": "纪元戳表臂",
+  "steps": [
+    "seed_void_success_with_stamp",
+    "force_backlog_hang",
+    "delete_stamp_row",
+    "reconnect",
+    "assert_observable_split"
+  ],
+  "expect": "无戳不得再送达；删戳重连与有戳重连必须可区分",
+  "keys": ["dev-void-stamp-a", "dev-void-stamp-b", "dev-void-stamp-c"],
+  "distinguish": {
+    "有戳": "重连拦截, 原因=作废纪元戳, 查验.有作废纪元戳=true, valid=true",
+    "无戳": "重连拦截, 原因=缺戳, 查验.有作废纪元戳=false, valid=false, 问题含 缺作废纪元戳"
+  }
+}

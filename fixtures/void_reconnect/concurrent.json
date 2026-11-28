@@ -1,0 +1,15 @@
+{
+  "nn": "21",
+  "slug": "void-epoch-stamp-miss",
+  "scene": "concurrent-void-vs-reconnect",
+  "arm": "纪元戳表臂",
+  "lanes": ["timeout_void_write_stamp", "reconnect_gate_read_stamp"],
+  "expect": "fail_closed_no_half",
+  "assert": [
+    "sys.getcount(补投条 WHERE 状态='已补') and 廊=作废 -> 0 (无双发)",
+    "每令终态: 作废+取消(带纪元戳) 或 送达+已补(无戳)",
+    "对账.幽灵补投条数 == 0",
+    "总览在途数 == 同源快照.在途数 == 对账.在途数 (瞬时同源)"
+  ],
+  "lanes_count": 2
+}

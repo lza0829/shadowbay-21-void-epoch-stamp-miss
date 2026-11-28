@@ -1,0 +1,22 @@
+{
+  "nn": "21",
+  "slug": "void-epoch-stamp-miss",
+  "scene": "void-epoch-stamp-gate",
+  "arm": "纪元戳表臂",
+  "gate": "重连补投放行",
+  "steps": [
+    "offline_backlog",
+    "timeout_void_with_epoch_stamp",
+    "half_failed_backlog_hangs",
+    "reconnect_gate_consults_stamp",
+    "delete_stamp_reconnect_distinguishable"
+  ],
+  "assertions": {
+    "作废须同票写戳": true,
+    "廊作废成功戳空禁止": true,
+    "无戳不得再送达已作废令": true,
+    "邻令戳禁止串用": true,
+    "作废写与补投写在途同票": true,
+    "扫描补投抢锁失败闭": true
+  }
+}

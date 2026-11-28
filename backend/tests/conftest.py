@@ -23,6 +23,7 @@ from app.modules.在途超时作废 import 确保结构
 _ALL_TABLES = [
     "审计", "超时配置", "补投条", "指令廊", "凭证轮",
     "影子台", "空桩", "设备册",
+    "作废纪元戳表", "作废纪元计数",
 ]
 
 
@@ -49,6 +50,13 @@ def client():
     清库()
     with TestClient(app) as cli:
         yield cli
+
+
+@pytest.fixture()
+def 净库():
+    """服务层用例（不走 client）用的清库隔离夹具。"""
+    清库()
+    return None
 
 
 @pytest.fixture()

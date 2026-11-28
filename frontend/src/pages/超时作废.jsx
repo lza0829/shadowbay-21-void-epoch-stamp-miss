@@ -27,6 +27,7 @@ export default function 超时作废() {
   const [忙, set忙] = useState(false);
   const [压测, set压测] = useState(null);
   const [对照, set对照] = useState(null);
+  const [演练, set演练] = useState(null);
   const 计时器 = useRef(null);
 
   const 刷账 = useCallback(async () => {
@@ -104,6 +105,14 @@ export default function 超时作废() {
       return `对照成立：甲不送达=${x.甲不应再送达}，乙补投送达=${x.乙应补投送达}`;
     });
 
+  const 演练纪元 = () =>
+    包(() => post("/演示/作废纪元演练", {}), (x) => {
+      set演练(x);
+      return x.通过
+        ? "作废纪元演练通过：断线积压→作废→删戳→重连三路均不送达，删戳/有戳可分"
+        : "作废纪元演练发现不一致，见下";
+    });
+
   const 压一次 = () =>
     包(() => post("/超时并发压测", { 单数: 8 }), (x) => {
       set压测(x);
@@ -176,6 +185,7 @@ export default function 超时作废() {
           <div className="行">
             <button className="主钮" disabled={忙} onClick={一键对照}>一键甲乙对照演练</button>
             <button className="铜钮" disabled={忙} onClick={压一次}>并发交错压一次</button>
+            <button className="铜钮" disabled={忙} onClick={演练纪元}>作废纪元·删戳重连演练</button>
           </div>
           {讯 && <p className="讯" style={{ marginTop: 4 }}>{讯}</p>}
         </div>
@@ -195,6 +205,18 @@ export default function 超时作废() {
             <div><span className="淡">补投条状态</span><b className={状态色(查验.补投条状态)}>{查验.补投条状态 ?? "—"}</b></div>
             <div><span className="淡">valid</span><徽章 ok={!!查验.valid} /></div>
           </div>
+          {查验.有作废纪元戳 !== undefined && (
+            <div className="验格">
+              <div><span className="淡">作废纪元</span>
+                <b className="mono">{查验.作废纪元 ? `E${查验.作废纪元}` : "—"}</b></div>
+              <div><span className="淡">有作废纪元戳</span>
+                <徽章 ok={!!查验.有作废纪元戳} yes="有戳" no="无戳" /></div>
+              <div><span className="淡">工单</span>
+                <b className="mono">{查验.有无工单 ? 查验.工单 : "—"}</b></div>
+              <div><span className="淡">扫描窗边界</span>
+                <b className="mono 小注">{查验.扫描窗边界 || "—"}</b></div>
+            </div>
+          )}
           {查验.说明 && <p className="淡 小注">{查验.说明}</p>}
           {Array.isArray(查验.问题) && 查验.问题.length > 0 && (
             <p className="坏 小注">问题：{查验.问题.join("；")}</p>
@@ -209,7 +231,7 @@ export default function 超时作废() {
       <table>
         <thead>
           <tr>
-            <th>令号</th><th>设备</th><th>廊状态</th><th>超时戳</th>
+            <th>令号</th><th>设备</th><th>廊状态</th><th>作废纪元</th><th>超时戳</th>
             <th>补投条</th><th>valid</th><th>说明 / 问题</th>
           </tr>
         </thead>
@@ -219,6 +241,9 @@ export default function 超时作废() {
               <td className="mono">{r.令号}</td>
               <td className="淡">{r.设备键}</td>
               <td className={状态色(r.廊状态)}>{r.廊状态}</td>
+              <td className={r.作废纪元 ? "坏 mono" : "淡 mono"}>
+                {r.作废纪元 ? `E${r.作废纪元}` : "—"}
+              </td>
               <td className="淡 mono">{r.超时戳 || "—"}</td>
               <td className={状态色(r.补投条状态)}>{r.补投条状态}</td>
               <td><徽章 ok={r.valid} /></td>
@@ -228,7 +253,7 @@ export default function 超时作废() {
             </tr>
           ))}
           {(!账.行 || 账.行.length === 0) && (
-            <tr><td colSpan={7} className="淡">暂无指令，先预置甲/乙或一键对照。</td></tr>
+            <tr><td colSpan={8} className="淡">暂无指令，先预置甲/乙或一键对照。</td></tr>
           )}
         </tbody>
       </table>
@@ -242,6 +267,41 @@ export default function 超时作废() {
             <div><span className="淡">乙（打戳）</span>
               <b>{对照.乙?.查验?.状态} / {对照.乙?.查验?.补投条状态} · 送达={String(对照.乙应补投送达)}</b></div>
           </div>
+        </details>
+      )}
+
+      {演练 && (
+        <details className="卡" style={{ marginTop: "1rem" }} open>
+          <summary><b>作废纪元 · 断线积压→作废→删戳→重连</b>
+            <span className={演练.通过 ? "好" : "坏"}> {String(演练.通过)}</span>
+          </summary>
+          <p className="小注">
+            三路（无工单 / 删戳 / 有工单）重连均不送达；拦截原因与戳存在性区分
+            「有戳 / 无戳」。作废说明与纪元戳行都带回扫描窗边界，可从核证回翻。
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>路径</th><th>作废纪元</th><th>工单</th><th>重连后</th>
+                <th>补投条</th><th>有戳</th><th>拦截原因</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[演练.无工单对照, 演练.删戳重连, 演练.有工单对照].map((x) =>
+                x ? (
+                  <tr key={x.标签}>
+                    <td>{x.标签} · {x.后处理}</td>
+                    <td className="mono 坏">{x.作废纪元 ? `E${x.作废纪元}` : "—"}</td>
+                    <td className="淡 mono">{x.工单 || "—"}</td>
+                    <td className={状态色(x.重连后状态)}>{x.重连后状态}</td>
+                    <td className={状态色(x.重连后补投条状态)}>{x.重连后补投条状态}</td>
+                    <td><徽章 ok={!!x.重连后仍有戳} yes="有戳" no="无戳" /></td>
+                    <td className="淡">{x.拦截原因 || "—"}</td>
+                  </tr>
+                ) : null
+              )}
+            </tbody>
+          </table>
         </details>
       )}
 
